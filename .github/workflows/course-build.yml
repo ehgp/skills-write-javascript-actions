@@ -16,20 +16,19 @@ jobs:
         with:
           node-version: 24
       - run: |
-          node --version
-          npm --version
-          test ! -e package.json
-          npm init -y
-          npm pkg set type=module
-          npm install --ignore-scripts request request-promise @actions/core @vercel/ncc
-          npm ls --depth=0
-      - name: Commit generated project metadata
+          npm ci --ignore-scripts
+          npm pkg set 'scripts.build=ncc build src/main.js -o dist'
+          node src/main.js
+          npm run build
+          test -s dist/index.js
+          node dist/index.js
+      - name: Commit the verified action bundle
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add package.json package-lock.json
-          git commit -m 'Initialize the JavaScript action project'
+          git add package.json dist/index.js
+          git commit -m 'Add ncc build script and bundled dist/index.js'
           gh auth setup-git
           git push origin HEAD:main
